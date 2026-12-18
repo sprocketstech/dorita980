@@ -2,7 +2,7 @@
 
 'use strict';
 
-const request = require('request');
+const request = require('../lib/http').requestCallback;
 
 if (!process.argv[2] || !process.argv[3]) {
   console.log('Usage: npm run get-password-cloud <iRobot username> <iRobot password> [Gigya API Key]');
@@ -24,19 +24,19 @@ getEndpoints(function (error, endpoints) {
   }
 
   const gigyaLoginOptions = {
-    'method': 'POST',
-    'uri': endpoints.gigyaBase + '/accounts.login',
-    'json': true,
-    'form': {
-      'apiKey': endpoints.apiKey,
-      'targetenv': 'mobile',
-      'loginID': username,
-      'password': password,
-      'format': 'json',
-      'targetEnv': 'mobile'
+    method: 'POST',
+    uri: endpoints.gigyaBase + '/accounts.login',
+    json: true,
+    form: {
+      apiKey: endpoints.apiKey,
+      targetenv: 'mobile',
+      loginID: username,
+      password,
+      format: 'json',
+      targetEnv: 'mobile'
     },
-    'headers': {
-      'Connection': 'close'
+    headers: {
+      Connection: 'close'
     }
   };
 
@@ -72,20 +72,20 @@ function loginGigyaResponseHandler (error, response, body, endpoints) {
     }
     if (body && body.statusCode && body.statusCode === 200 && body.errorCode === 0 && body.UID && body.UIDSignature && body.signatureTimestamp && body.sessionInfo && body.sessionInfo.sessionToken) {
       const iRobotLoginOptions = {
-        'method': 'POST',
-        'uri': endpoints.httpBase + '/v2/login',
-        'json': true,
-        'body': {
-          'app_id': 'ANDROID-C7FB240E-DF34-42D7-AE4E-A8C17079A294',
-          'assume_robot_ownership': 0,
-          'gigya': {
-            'signature': body.UIDSignature,
-            'timestamp': body.signatureTimestamp,
-            'uid': body.UID
+        method: 'POST',
+        uri: endpoints.httpBase + '/v2/login',
+        json: true,
+        body: {
+          app_id: 'ANDROID-C7FB240E-DF34-42D7-AE4E-A8C17079A294',
+          assume_robot_ownership: 0,
+          gigya: {
+            signature: body.UIDSignature,
+            timestamp: body.signatureTimestamp,
+            uid: body.UID
           }
         },
-        'headers': {
-          'Connection': 'close'
+        headers: {
+          Connection: 'close'
         }
       };
       request(iRobotLoginOptions, loginIrobotResponseHandler);
@@ -108,7 +108,7 @@ function loginIrobotResponseHandler (error, response, body) {
   if (body && body.robots) {
     const robotCount = Object.keys(body.robots).length;
     console.log('Found ' + robotCount + ' robot(s)!');
-    Object.keys(body.robots).map(function (r) {
+    Object.keys(body.robots).forEach(function (r) {
       console.log('Robot "' + body.robots[r].name + '" (sku: ' + body.robots[r].sku + ' SoftwareVer: ' + body.robots[r].softwareVer + '):');
       console.log('BLID=> ' + r);
       console.log('Password=> ' + body.robots[r].password + ' <= Yes, all this string.');
@@ -146,13 +146,13 @@ function discoverEndpoints (cb) {
     const httpBase = process.env.IROBOT_HTTP_BASE || pickHttpBase(deployments) || body.httpBase || 'https://unauth2.prod.iot.irobotapi.com';
 
     if (!apiKey) return cb(new Error('No Gigya API key in discovery response'));
-    cb(null, { apiKey: apiKey, gigyaBase: gigyaBase, httpBase: httpBase });
+    cb(null, { apiKey, gigyaBase, httpBase });
   });
 }
 
 function pickHttpBase (deployments) {
   const keys = Object.keys(deployments || {}).sort().reverse();
-  for (var i = 0; i < keys.length; i++) {
+  for (let i = 0; i < keys.length; i++) {
     const dep = deployments[keys[i]];
     if (dep && dep.httpBase) return dep.httpBase;
   }

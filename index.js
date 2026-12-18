@@ -1,11 +1,11 @@
 'use strict';
-let cloudV1 = require('./lib/v1/cloud');
-let cloudV2 = require('./lib/v2/cloud');
+const cloudV1 = require('./lib/v1/cloud');
+const cloudV2 = require('./lib/v2/cloud');
 
-let localV1 = require('./lib/v1/local');
-let localV2 = require('./lib/v2/local');
+const localV1 = require('./lib/v1/local');
+const localV2 = require('./lib/v2/local');
 
-let discovery = require('./lib/discovery');
+const discovery = require('./lib/discovery');
 
 function cloud (username, password, version) {
   if (version === 1) return cloudV1(username, password);

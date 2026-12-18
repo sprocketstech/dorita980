@@ -2,7 +2,7 @@
 
 'use strict';
 
-const request = require('request');
+const request = require('../lib/http').requestCallback;
 const tls = require('tls');
 const { constants } = require('crypto');
 const discovery = require('../lib/discovery');
@@ -15,18 +15,18 @@ if (!process.argv[2]) {
 const host = process.argv[2];
 const fversion = process.argv[3];
 
-var requestOptions = {
-  'method': 'POST',
-  'uri': 'https://' + host + ':443/umi',
-  'strictSSL': false,
-  'headers': {
+const requestOptions = {
+  method: 'POST',
+  uri: 'https://' + host + ':443/umi',
+  strictSSL: false,
+  headers: {
     'Content-Type': 'application/json',
-    'Connection': 'close',
+    Connection: 'close',
     'User-Agent': 'aspen%20production/2618 CFNetwork/758.3.15 Darwin/15.4.0',
     'Content-Encoding': 'identity',
-    'Accept': '*/*',
+    Accept: '*/*',
     'Accept-Language': 'en-us',
-    'Host': host
+    Host: host
   }
 };
 
@@ -48,7 +48,7 @@ function checkV1 (rid) {
       setTimeout(function () { checkV1(++rid); }, 2000);
     } else if (response.statusCode === 200) {
       console.log('========>');
-      let pass = JSON.parse(body).ok.passwd;
+      const pass = JSON.parse(body).ok.passwd;
       console.log('Good job!');
       console.log('Password: ' + pass);
       getBlid(++rid, pass);
@@ -61,7 +61,7 @@ function checkV1 (rid) {
 
 function getBlid (rid, pass) {
   requestOptions.body = '{"do":"get","args":["sys"],"id":' + rid + '}';
-  requestOptions.headers['Authorization'] = 'Basic ' + new Buffer('user:' + pass).toString('base64');
+  requestOptions.headers.Authorization = 'Basic ' + Buffer.from('user:' + pass).toString('base64');
 
   request(requestOptions, function (error, response, body) {
     if (error) {
@@ -83,13 +83,13 @@ function getBlid (rid, pass) {
 }
 
 function checkV2 () {
-  var sliceFrom = 13;
+  let sliceFrom = 13;
   discovery.getRobotPublicInfo(host, function (e, robotData) {
     console.log('Robot Data:');
     console.log(robotData);
   });
   const packet = 'f005efcc3b2900';
-  var tlsOptions = {
+  const tlsOptions = {
     timeout: 10000,
     rejectUnauthorized: false,
     ciphers: process.env.ROBOT_CIPHERS || 'AES128-SHA256,TLS_AES_256_GCM_SHA384'
@@ -99,7 +99,7 @@ function checkV2 () {
   }
 
   var client = tls.connect(8883, host, tlsOptions, function () {
-    client.write(new Buffer(packet, 'hex'));
+    client.write(Buffer.from(packet, 'hex'));
   });
 
   client.on('data', function (data) {
@@ -110,7 +110,7 @@ function checkV2 () {
     if (data.length <= 7) {
       console.log('Error getting password. Follow the instructions and try again.');
     } else {
-      console.log('Password=> ' + new Buffer(data).slice(sliceFrom).toString() + ' <= Yes, all this string.');
+      console.log('Password=> ' + Buffer.from(data).slice(sliceFrom).toString() + ' <= Yes, all this string.');
       console.log('Use this credentials in dorita980 lib :)');
     }
     client.end();
